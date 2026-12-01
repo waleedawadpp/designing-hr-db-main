@@ -39,5 +39,13 @@ export const MYSQL_MIGRATIONS: { id: string; sql: string }[] = [
   {
     "id": "0010_pay_by_attendance",
     "sql": "-- AlterTable\nALTER TABLE `Employee` ADD COLUMN `weeklyOff` VARCHAR(191) NULL;\n\n-- AlterTable\nALTER TABLE `Settings` ADD COLUMN `payByAttendanceFrom` VARCHAR(191) NULL DEFAULT '2026-11';\n\n"
+  },
+  {
+    "id": "0011_excel_sync",
+    "sql": "-- AlterTable\nALTER TABLE `ExtraEntry` ADD COLUMN `syncKey` VARCHAR(191) NULL;\n\n-- AlterTable\nALTER TABLE `DeductionEntry` ADD COLUMN `syncKey` VARCHAR(191) NULL;\n\n-- CreateTable\nCREATE TABLE `SyncedLeave` (\n    `employeeId` VARCHAR(191) NOT NULL,\n    `date` VARCHAR(191) NOT NULL,\n    `code` VARCHAR(191) NOT NULL,\n    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),\n\n    PRIMARY KEY (`employeeId`, `date`)\n) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n\n-- CreateIndex\nCREATE UNIQUE INDEX `ExtraEntry_syncKey_key` ON `ExtraEntry`(`syncKey`);\n\n-- CreateIndex\nCREATE UNIQUE INDEX `DeductionEntry_syncKey_key` ON `DeductionEntry`(`syncKey`);\n\n"
+  },
+  {
+    "id": "0012_excel_sync_state",
+    "sql": "-- CreateTable\nCREATE TABLE `ExcelSyncState` (\n    `id` INTEGER NOT NULL DEFAULT 1,\n    `url` TEXT NULL,\n    `enabled` BOOLEAN NOT NULL DEFAULT false,\n    `minutes` INTEGER NOT NULL DEFAULT 10,\n    `lastAt` DATETIME(3) NULL,\n    `lastOk` BOOLEAN NULL,\n    `lastMessage` TEXT NULL,\n    `lastHash` VARCHAR(191) NULL,\n\n    PRIMARY KEY (`id`)\n) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n\n"
   }
 ];

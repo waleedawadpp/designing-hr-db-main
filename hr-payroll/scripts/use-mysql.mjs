@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 
 const SCHEMA = "prisma/mysql/schema.prisma";
 const DIR = "prisma/mysql/migrations";
-const TEXT_TYPES = { notes: "@db.Text", summary: "@db.Text", before: "@db.Text", after: "@db.Text", snapshot: "@db.LongText" };
+const TEXT_TYPES = { notes: "@db.Text", summary: "@db.Text", before: "@db.Text", after: "@db.Text", snapshot: "@db.LongText", url: "@db.Text", lastMessage: "@db.Text" };
 const LINE = /^(\s+)(\w+)(\s+String\??)(\s*(?:\/\/.*)?)$/;
 
 function buildSchema() {

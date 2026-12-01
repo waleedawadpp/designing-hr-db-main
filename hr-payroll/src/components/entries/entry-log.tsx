@@ -17,7 +17,7 @@ const n3 = (v: number | null | undefined) => (v == null ? "" : fmtNumber3(v));
 const n2 = (v: number | null | undefined) => (v == null ? "" : v.toFixed(2));
 const s = (v: number | null | undefined) => (v == null ? "" : String(v));
 
-function StatusCell({ status, warning, fromTime }: { status: LinkStatus; warning?: string | null; fromTime?: boolean }) {
+function StatusCell({ status, warning, fromTime, fromExcel }: { status: LinkStatus; warning?: string | null; fromTime?: boolean; fromExcel?: boolean }) {
   if (status.kind === "empty") return <td className="calc" />;
   const ok = status.kind === "linked";
   return (
@@ -25,6 +25,7 @@ function StatusCell({ status, warning, fromTime }: { status: LinkStatus; warning
       {status.text}
       {warning && <div className="mt-0.5 rounded bg-[#FEF3C7] px-1 text-[#B45309]">{warning}</div>}
       {fromTime && <div className="mt-0.5 rounded bg-[#DBEAFE] px-1 text-[#1D4ED8]" data-testid="from-time">⏱ من الدوام — يتحدّث تلقائيًا عند تعديل الوقت</div>}
+      {fromExcel && <div className="mt-0.5 rounded bg-[#E0E7FF] px-1 text-[#3730A3]" data-testid="from-excel">📄 من ملف Excel — عدّله أو احذفه من الملف نفسه</div>}
     </td>
   );
 }
@@ -271,7 +272,7 @@ function EntryRow({
         <td className="calc num font-semibold" data-testid="entry-amount">{n3(x?.amount)}</td>
         <td className="calc">{x?.code ?? ""}</td>
         {notesCell}
-        {x ? <StatusCell status={x.status} warning={x.warning} fromTime={x.fromTime} /> : <td className="calc" />}
+        {x ? <StatusCell status={x.status} warning={x.warning} fromTime={x.fromTime} fromExcel={x.fromExcel} /> : <td className="calc" />}
         {del}
       </tr>
     );
@@ -288,7 +289,7 @@ function EntryRow({
       <td className="calc num font-semibold" data-testid="entry-amount">{n3(d?.deducted)}</td>
       <td className="calc">{d?.code ?? ""}</td>
       {notesCell}
-      {d ? <StatusCell status={d.status} fromTime={d.fromTime} /> : <td className="calc" />}
+      {d ? <StatusCell status={d.status} fromTime={d.fromTime} fromExcel={d.fromExcel} /> : <td className="calc" />}
       {del}
     </tr>
   );

@@ -32,6 +32,8 @@ export interface ExtraView {
   rate: number | null;
   /** سطر محسوب تلقائيًا من أوقات الدوام */
   fromTime: boolean;
+  /** سطر من ملف Excel المتزامن */
+  fromExcel: boolean;
   hourlyRate: number | null;
   amount: number | null;
   code: string | null;
@@ -54,6 +56,8 @@ export interface DeductionView {
   status: LinkStatus;
   /** خصم نقص محسوب تلقائيًا من أوقات الدوام */
   fromTime: boolean;
+  /** سطر من ملف Excel المتزامن */
+  fromExcel: boolean;
 }
 
 type WithEmp<T> = T & { employee: Employee | null };
@@ -108,6 +112,7 @@ export async function decorateExtras(
       countedHours: hmOk ? otCountedHours(t!, entryRate(x, settings)) : null,
       rate: x.item === "ساعات إضافية" ? entryRate(x, settings) : null,
       fromTime: !!x.timeEntryId,
+      fromExcel: !!x.syncKey,
       hourlyRate: x.employee && x.date ? hourlyRate(x.employee, x.date, settings) : null,
       amount: linked ? extraAmount(x, x.employee, settings) : null,
       code: x.employee?.code ?? null,
@@ -142,6 +147,7 @@ export async function decorateDeductions(
       code: x.employee?.code ?? null,
       status,
       fromTime: !!x.timeEntryId,
+      fromExcel: !!x.syncKey,
     };
   });
 }

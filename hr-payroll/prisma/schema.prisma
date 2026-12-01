@@ -88,6 +88,7 @@ model ExtraEntry {
   notes       String?
   rateKind    String? // "عطلة" = يُحسب بمعدل العطلات؛ فارغ = معدل الإضافي العادي
   timeEntryId String?   @unique // سطر محسوب تلقائيًا من أوقات الدوام
+  syncKey     String?   @unique // سطر من ملف Excel المتزامن (بصمة محتوى السطر)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
@@ -132,6 +133,7 @@ model DeductionEntry {
   amount      Float?
   notes       String?
   timeEntryId String?   @unique // خصم نقص محسوب تلقائيًا من أوقات الدوام
+  syncKey     String?   @unique // سطر من ملف Excel المتزامن (بصمة محتوى السطر)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
@@ -186,4 +188,26 @@ model LoginAttempt {
   at    DateTime @default(now())
 
   @@index([email, at])
+}
+
+// أيام الإجازة (إ / م) التي كتبتها مزامنة ملف Excel في سجل الحضور — لإزالتها إن حُذفت من الملف
+model SyncedLeave {
+  employeeId String
+  date       String // YYYY-MM-DD
+  code       String
+  createdAt  DateTime @default(now())
+
+  @@id([employeeId, date])
+}
+
+// المزامنة التلقائية لملف Excel من رابط مشاركة OneDrive (صف واحد id = 1)
+model ExcelSyncState {
+  id          Int       @id @default(1)
+  url         String? // رابط المشاركة «أي شخص لديه الرابط يمكنه العرض»
+  enabled     Boolean   @default(false)
+  minutes     Int       @default(10) // كل كم دقيقة تُقرأ النسخة الجديدة
+  lastAt      DateTime?
+  lastOk      Boolean?
+  lastMessage String?
+  lastHash    String? // بصمة آخر ملف طُبّق — الملف غير المتغير لا يُعاد تطبيقه
 }
