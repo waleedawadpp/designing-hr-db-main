@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useMemo, useState, useTransition } from "react";
-import { CheckCircle2, Fingerprint, Upload } from "lucide-react";
+import { CheckCircle2, Download, Fingerprint, Upload } from "lucide-react";
 import { applyPunchLog, loadPunchLog, type ApplyResult, type LoadState } from "@/app/(app)/biometric/actions";
-import { planEmployee, selectedByDefault, type PlanCell } from "@/lib/biometric";
+import { dayInOut, guessEmployee, planEmployee, selectedByDefault, type PlanCell } from "@/lib/biometric";
 import { CODES, employeeOffDays, formatDate, formatMonth, weekdayOf } from "@/lib/payroll";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,16 @@ export function BiometricImport() {
         <button disabled={pending} className="flex items-center gap-1 rounded bg-navy px-4 py-1.5 text-sm text-white disabled:opacity-50">
           <Upload size={16} color="#C9A227" /> {pending ? "جاري القراءة…" : "قراءة التقرير"}
         </button>
-        <span className="text-xs text-slate-500">من برنامج البصمة: تقرير «سجل الحركات / Attendance Log» بصيغة Excel</span>
+        <span className="text-xs text-slate-500">
+          من برنامج البصمة: تقرير «سجل الحركات / Attendance Log» بصيغة Excel — أو نموذج البصمة بعد تعبئته
+        </span>
+        <a
+          href="/api/biometric-template"
+          className="ms-auto flex items-center gap-1 rounded border border-navy px-3 py-1.5 text-sm text-navy hover:bg-cream"
+          data-testid="biometric-template"
+        >
+          <Download size={16} /> تنزيل نموذج البصمة (Excel)
+        </a>
       </form>
       {state.error && (
         <div role="alert" className="rounded border border-[#B91C1C] bg-[#FEE2E2] px-3 py-2 text-sm font-semibold text-[#B91C1C]">
@@ -39,7 +48,7 @@ function Preview({ state }: { state: Required<LoadState> }) {
   const empById = useMemo(() => new Map(employees.map((e) => [e.id, e])), [employees]);
   const [mapping, setMapping] = useState<Record<string, string>>(() => {
     const m: Record<string, string> = {};
-    for (const d of log.employees) m[d.deviceId] = employees.find((e) => e.deviceId === d.deviceId)?.id ?? "";
+    for (const d of log.employees) m[d.deviceId] = guessEmployee(d, employees)?.id ?? "";
     return m;
   });
   const [choices, setChoices] = useState<Record<string, Choice>>({});
@@ -81,11 +90,11 @@ function Preview({ state }: { state: Required<LoadState> }) {
         return code === undefined ? [] : [{ employeeId: r.emp.id, date: c.date, code }];
       }),
   );
-  // أوقات الدوام: أول بصمة = دخول، وآخر بصمة = خروج (بصمة واحدة = دخول بلا خروج)
+  // أوقات الدوام: أول بصمة = دخول، وآخر بصمة = خروج إن بعدت 30 دقيقة (بصمة واحدة أو مكررة = دخول بلا خروج)
   const times = rows.flatMap((r) =>
     r.cells
       .filter((c) => c.kind !== "inactive" && !isClosed(c.date) && c.times.length)
-      .map((c) => ({ employeeId: r.emp.id, date: c.date, checkIn: c.times[0], checkOut: c.times.length > 1 ? c.times[c.times.length - 1] : null })),
+      .map((c) => ({ employeeId: r.emp.id, date: c.date, checkIn: c.times[0], checkOut: dayInOut(c.times).checkOut })),
   );
   const overwrites = rows.flatMap((r) => r.cells.filter((c) => c.kind === "overwrite" && !isClosed(c.date)).map((c) => ({ r, c })));
   const allOverwritesOn = overwrites.length > 0 && overwrites.every(({ r, c }) => choiceOf(r.emp.id, c) === c.proposed);
