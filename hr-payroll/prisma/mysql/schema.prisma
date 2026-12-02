@@ -34,6 +34,7 @@ model Employee {
   endDate            String?
   leavesBeforeSystem Float?
   annualLeave        Int? // رصيد إجازة سنوي خاص بالموظف (فارغ = رصيد الإعدادات)
+  weeklyOff          String? // أيام العطلة الأسبوعية للموظف (أرقام الأيام 0=الأحد…6=السبت مفصولة بفاصلة، مثل "5" أو "5,6")؛ فارغ = عطلة الإعدادات
   deviceId           String?  @unique // رقم الموظف في جهاز البصمة (لاستيراد سجل الحركات)
   notes              String? @db.Text
   sortOrder          Int      @default(0)
@@ -88,6 +89,7 @@ model ExtraEntry {
   notes       String? @db.Text
   rateKind    String? // "عطلة" = يُحسب بمعدل العطلات؛ فارغ = معدل الإضافي العادي
   timeEntryId String?   @unique // سطر محسوب تلقائيًا من أوقات الدوام
+  syncKey     String?   @unique // سطر من ملف Excel المتزامن (بصمة محتوى السطر)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
@@ -132,6 +134,7 @@ model DeductionEntry {
   amount      Float?
   notes       String? @db.Text
   timeEntryId String?   @unique // خصم نقص محسوب تلقائيًا من أوقات الدوام
+  syncKey     String?   @unique // سطر من ملف Excel المتزامن (بصمة محتوى السطر)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
@@ -152,6 +155,7 @@ model Settings {
   holidayRate            Float @default(1.5) // معدل ساعات العمل في العطلة الأسبوعية والإجازات الرسمية
   shortDeduction         Boolean @default(true) // خصم التأخير/الخروج المبكر تلقائيًا (نقص عن ساعات الدوام)
   graceMinutes           Int   @default(15) // مهلة السماح: النقص الذي لا يتجاوزها لا يُخصم
+  payByAttendanceFrom    String? @default("2026-11") // من هذا الشهر (YYYY-MM): الراتب ÷ أيام العمل × الأيام المدفوعة؛ فارغ = حساب الإكسل
 }
 
 model AuditLog {
@@ -185,4 +189,26 @@ model LoginAttempt {
   at    DateTime @default(now())
 
   @@index([email, at])
+}
+
+// أيام الإجازة (إ / م) التي كتبتها مزامنة ملف Excel في سجل الحضور — لإزالتها إن حُذفت من الملف
+model SyncedLeave {
+  employeeId String
+  date       String // YYYY-MM-DD
+  code       String
+  createdAt  DateTime @default(now())
+
+  @@id([employeeId, date])
+}
+
+// المزامنة التلقائية لملف Excel من رابط مشاركة OneDrive (صف واحد id = 1)
+model ExcelSyncState {
+  id          Int       @id @default(1)
+  url         String? @db.Text // رابط المشاركة «أي شخص لديه الرابط يمكنه العرض»
+  enabled     Boolean   @default(false)
+  minutes     Int       @default(10) // كل كم دقيقة تُقرأ النسخة الجديدة
+  lastAt      DateTime?
+  lastOk      Boolean?
+  lastMessage String? @db.Text
+  lastHash    String? // بصمة آخر ملف طُبّق — الملف غير المتغير لا يُعاد تطبيقه
 }

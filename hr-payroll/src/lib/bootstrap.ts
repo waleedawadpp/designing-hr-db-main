@@ -57,6 +57,24 @@ const DATA_TASKS: { id: string; run: () => Promise<string> }[] = [
       return `أُعيد حساب الإضافي وخصم التأخير لشهر 2026-11: تغيّر ${n} يومًا`;
     },
   },
+  {
+    // طلب المدير: 25 و 26 نوفمبر 2026 إجازة رسمية (لا بصمات لأي موظف فيهما) — قبل استيراد بصمات نوفمبر
+    id: "task_0002_holidays_2026_11_25_26",
+    run: async () => {
+      const { audit } = await import("./audit");
+      const { resyncOpenTimes } = await import("./time-sync");
+      const added: string[] = [];
+      for (const date of ["2026-11-25", "2026-11-26"]) {
+        if (await prisma.holiday.findUnique({ where: { date } })) continue; // موجودة مسبقًا: لا نغيّر اسمها
+        const data = { date, name: "العيد الوطني" };
+        await prisma.holiday.create({ data });
+        await audit(SYSTEM_USER, "create", "Holiday", date, `إجازة رسمية ${date}: ${data.name}`, undefined, data);
+        await resyncOpenTimes(SYSTEM_USER, { date });
+        added.push(date);
+      }
+      return added.length ? `أُضيفت الإجازة الرسمية: ${added.join("، ")}` : "الإجازتان موجودتان مسبقًا";
+    },
+  },
 ];
 
 async function runDataTasks() {
